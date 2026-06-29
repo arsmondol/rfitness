@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Rayhan Fitness">
+<meta name="theme-color" content="#0a0f1a">
+<title>Rayhan Fitness Planner</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  body{background:#0a0f1a;color:#f9fafb;font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh;overscroll-behavior:none}
+  button{background:none;border:none;cursor:pointer;font-family:inherit}
+  ::-webkit-scrollbar{display:none}
+  .app{max-width:480px;margin:0 auto;min-height:100vh;position:relative}
+  .header{background:linear-gradient(135deg,#0f172a,#111827);padding:env(safe-area-inset-top,20px) 16px 14px;border-bottom:1px solid #1f2937}
+  .header-sub{color:#4b5563;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;margin-bottom:3px}
+  .header-title{font-size:22px;font-weight:900;letter-spacing:-.02em;margin-bottom:3px}
+  .header-title span.grad{background:linear-gradient(90deg,#10b981,#3b82f6);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+  .header-desc{color:#374151;font-size:12px;margin-bottom:14px}
+  .macros{display:flex;gap:8px}
+  .macro{flex:1;background:#1f2937;border-radius:10px;padding:8px 4px;text-align:center;border:1px solid #374151}
+  .macro-val{color:#10b981;font-size:13px;font-weight:800;margin-top:2px}
+  .macro-lbl{color:#4b5563;font-size:10px}
+  .tabs{display:flex;background:#111827;border-bottom:1px solid #1f2937;position:sticky;top:0;z-index:50}
+  .tab{flex:1;padding:13px 4px;font-size:12px;font-weight:700;color:#4b5563;border-bottom:2px solid transparent;transition:all .15s;text-align:center}
+  .tab.active{color:#10b981;border-bottom-color:#10b981}
+  .content{padding-bottom:env(safe-area-inset-bottom,20px)}
+  .section{padding:14px 16px 24px}
+  .section-label{color:#4b5563;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;margin-bottom:12px}
+  .card{background:#111827;border-radius:14px;border:1px solid #1f2937;padding:14px;margin-bottom:10px}
+  .card.gym-card{border-color:rgba(16,185,129,.3);position:relative;overflow:hidden}
+  .gym-bar{position:absolute;left:0;top:0;bottom:0;width:3px;background:#10b981}
+  .hscroll{overflow-x:auto;display:flex;gap:7px;padding:12px 16px;scrollbar-width:none}
+  .day-pill{flex-shrink:0;display:flex;flex-direction:column;align-items:center;padding:8px 10px;border-radius:12px;min-width:46px;transition:all .15s}
+  .day-pill span{display:block;text-align:center}
+  .meal-pill{flex-shrink:0;display:flex;flex-direction:column;align-items:center;padding:8px 10px;border-radius:12px;transition:all .15s}
+  .food-row{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-radius:12px;margin-bottom:8px;cursor:pointer;text-align:left;width:100%}
+  .food-row:last-child{margin-bottom:0}
+  .ex-row{display:flex;align-items:center;gap:12px;padding:13px 14px;background:#111827;border:1px solid #1f2937;border-radius:14px;margin-bottom:8px;cursor:pointer;text-align:left;width:100%}
+  .ex-num{width:32px;height:32px;border-radius:50%;background:#1f2937;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+  .badge{font-size:10px;font-weight:700;border-radius:20px;padding:2px 8px;border:1px solid}
+  .chip{font-size:10px;color:#9ca3af;background:#1f2937;border-radius:6px;padding:2px 7px;display:inline-block;margin-right:5px;margin-top:4px}
+  .rules{background:#111827;border-radius:14px;border:1px solid #1f2937;padding:14px;margin-top:12px}
+  .rule-row{display:flex;gap:10px;align-items:center;margin-bottom:8px}
+  .rule-row:last-child{margin-bottom:0}
+  /* OVERLAY */
+  .overlay{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.88);display:flex;align-items:flex-end;opacity:0;pointer-events:none;transition:opacity .2s}
+  .overlay.show{opacity:1;pointer-events:all}
+  .sheet{width:100%;max-height:88vh;overflow-y:auto;background:#111827;border-radius:20px 20px 0 0;padding:0 0 env(safe-area-inset-bottom,24px);transform:translateY(100%);transition:transform .25s ease}
+  .overlay.show .sheet{transform:translateY(0)}
+  .sheet-handle{display:flex;justify-content:center;padding:12px 0 6px}
+  .sheet-inner{padding:0 16px 8px}
+  .step-num{width:26px;height:26px;border-radius:50%;background:#1f2937;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+  .tip-box{border-left:3px solid #f59e0b;border-radius:0 12px 12px 0;background:#1f2937;padding:10px 14px;margin-bottom:16px}
+  .tip-box.green{border-left-color:#10b981}
+  .close-btn{width:100%;background:#374151;color:#f9fafb;border-radius:12px;padding:13px;font-size:14px;font-weight:700}
+  .gym-tab-bar{display:flex;background:#111827;border-bottom:1px solid #1f2937}
+  .gym-tab{flex:1;padding:12px 4px;font-size:11px;font-weight:800;color:#4b5563;border-bottom:2px solid transparent;text-align:center;line-height:1.4}
+  .gym-tab.active{border-bottom-color:var(--gym-color)}
+  .stat-box{background:#1f2937;border-radius:10px;padding:10px 8px;text-align:center}
+  .muscles-box{background:rgba(139,92,246,.12);border:1px solid rgba(139,92,246,.3);border-radius:10px;padding:10px 14px;margin-bottom:14px}
+  .how-box{background:#1f2937;border-radius:12px;padding:12px 14px;margin-bottom:14px}
+  .ing-row{display:flex;align-items:flex-start;gap:10px;padding:8px 12px;border-radius:10px;margin-bottom:6px}
+
+  /* CHAT */
+  #chat-panel{display:none}
+  #chat-panel.open{display:flex}
+  .msg-user{align-self:flex-end;background:linear-gradient(135deg,#10b981,#059669);color:#fff;border-radius:18px 18px 4px 18px;padding:10px 14px;max-width:80%;font-size:14px;line-height:1.5}
+  .msg-ai{align-self:flex-start;background:#1f2937;border:1px solid #374151;color:#e5e7eb;border-radius:18px 18px 18px 4px;padding:10px 14px;max-width:85%;font-size:14px;line-height:1.6}
+  .msg-ai p{margin:0 0 8px}.msg-ai p:last-child{margin:0}
+  .typing{align-self:flex-start;background:#1f2937;border:1px solid #374151;border-radius:18px;padding:12px 16px;display:flex;gap:5px;align-items:center}
+  .typing span{width:7px;height:7px;border-radius:50%;background:#10b981;animation:bounce 1.2s infinite}
+  .typing span:nth-child(2){animation-delay:.2s}.typing span:nth-child(3){animation-delay:.4s}
+  @keyframes bounce{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-6px)}}
+
+</style>
+</head>
+<body>
+<div class="app" id="app">
+
+  <!-- HEADER -->
+  <div class="header">
+    <div class="header-sub">Rayhan · 74kg → Lean · Perth WA</div>
+    <div class="header-title">Fitness <span class="grad">Planner</span></div>
+    <div class="header-desc">Jawline goal · 3x Gym/week · Bengali Style 🇧🇩</div>
+    <div class="macros">
+      <div class="macro"><div>🔥</div><div class="macro-val">~1750</div><div class="macro-lbl">kcal</div></div>
+      <div class="macro"><div>💪</div><div class="macro-val">~120g</div><div class="macro-lbl">protein</div></div>
+      <div class="macro"><div>💧</div><div class="macro-val">3L</div><div class="macro-lbl">water</div></div>
+    </div>
+  </div>
+
+  <!-- TAB BAR -->
+  <div class="tabs">
+    <button class="tab active" onclick="showTab('schedule')">📅 Weekly</button>
+    <button class="tab" onclick="showTab('diet')">🍛 Diet</button>
+    <button class="tab" onclick="showTab('gym')">🏋️ Gym</button>
+  </div>
+
+  <!-- CONTENT -->
+  <div class="content" id="content"></div>
+
+
+<!-- CLAUDE CHAT BUTTON -->
+<button id="chat-btn" onclick="toggleChat()" style="position:fixed;bottom:28px;right:20px;width:58px;height:58px;border-radius:50%;background:linear-gradient(135deg,#10b981,#3b82f6);border:none;cursor:pointer;z-index:150;display:flex;align-items:center;justify-content:center;font-size:26px;box-shadow:0 4px 24px rgba(16,185,129,0.45)">🤖</button>
+
+<!-- CLAUDE CHAT PANEL -->
+<div id="chat-panel" style="position:fixed;inset:0;z-index:300;flex-direction:column;background:#0a0f1a;max-width:480px;margin:0 auto">
+  <div style="background:linear-gradient(135deg,#0f172a,#111827);padding:env(safe-area-inset-top,16px) 16px 14px;border-bottom:1px solid #1f2937;display:flex;align-items:center;gap:12px;flex-shrink:0">
+    <button onclick="toggleChat()" style="color:#6b7280;font-size:24px;padding:2px 6px">←</button>
+    <div style="flex:1">
+      <div style="color:#f9fafb;font-size:15px;font-weight:800">Fitness AI 🤖</div>
+      <div style="color:#10b981;font-size:11px;margin-top:1px">Knows your diet, gym &amp; goals</div>
+    </div>
+    <button onclick="clearChat()" style="color:#4b5563;font-size:11px;background:#1f2937;border:1px solid #374151;border-radius:8px;padding:5px 10px;font-weight:700">Clear</button>
+  </div>
+  <div style="padding:10px 16px;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid #1f2937;flex-shrink:0">
+    <button onclick="askQuick('আমি এখন Woolworths এ আছি, এই সপ্তাহের জন্য কী কিনবো?')" style="flex-shrink:0;background:#1f2937;border:1px solid #374151;border-radius:20px;padding:7px 12px;color:#d1d5db;font-size:11px;white-space:nowrap">🛒 Woolworths list</button>
+    <button onclick="askQuick('আজকে gym day, আমার কী খাওয়া উচিত সারাদিন?')" style="flex-shrink:0;background:#1f2937;border:1px solid #374151;border-radius:20px;padding:7px 12px;color:#d1d5db;font-size:11px;white-space:nowrap">💪 Gym day meals</button>
+    <button onclick="askQuick('আমার chest এ ব্যথা আছে, আজকে কোন exercise করবো?')" style="flex-shrink:0;background:#1f2937;border:1px solid #374151;border-radius:20px;padding:7px 12px;color:#d1d5db;font-size:11px;white-space:nowrap">😮 Sore muscle help</button>
+    <button onclick="askQuick('ফ্রিজে ডিম, মুরগি আর সবজি আছে, দ্রুত কী রান্না করবো?')" style="flex-shrink:0;background:#1f2937;border:1px solid #374151;border-radius:20px;padding:7px 12px;color:#d1d5db;font-size:11px;white-space:nowrap">🍳 Quick recipe</button>
+    <button onclick="askQuick('jawline কত দিনে দেখা যাবে আমার? progress কেমন হওয়া উচিত?')" style="flex-shrink:0;background:#1f2937;border:1px solid #374151;border-radius:20px;padding:7px 12px;color:#d1d5db;font-size:11px;white-space:nowrap">😤 Jawline timeline</button>
+    <button onclick="askQuick('আজকে আমার কত ক্যালোরি খাওয়া হয়েছে হিসাব করো')" style="flex-shrink:0;background:#1f2937;border:1px solid #374151;border-radius:20px;padding:7px 12px;color:#d1d5db;font-size:11px;white-space:nowrap">🔥 Calorie check</button>
+  </div>
+  <div id="chat-messages" style="flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px">
+    <div id="chat-welcome" style="text-align:center;padding:30px 0">
+      <div style="font-size:40px;margin-bottom:10px">🤖</div>
+      <div style="color:#f9fafb;font-size:15px;font-weight:800;margin-bottom:4px">তোমার Personal Fitness AI</div>
+      <div style="color:#6b7280;font-size:12px;line-height:1.6">Diet, workout, shopping — যেকোনো<br>প্রশ্ন করো বাংলায় বা ইংরেজিতে</div>
+    </div>
+  </div>
+  <div style="padding:12px 16px;padding-bottom:env(safe-area-inset-bottom,16px);border-top:1px solid #1f2937;background:#111827;display:flex;gap:8px;align-items:flex-end;flex-shrink:0">
+    <textarea id="chat-input" placeholder="যেকোনো প্রশ্ন করো..." onkeydown="handleKey(event)" oninput="autoResize(this)" style="flex:1;background:#1f2937;border:1px solid #374151;border-radius:12px;padding:10px 12px;color:#f9fafb;font-size:14px;font-family:inherit;resize:none;height:44px;max-height:120px;outline:none;line-height:1.4;overflow:hidden"></textarea>
+    <button id="send-btn" onclick="sendMessage()" style="width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,#10b981,#3b82f6);border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0">➤</button>
+  </div>
+</div>
+
+</div>
+
+<!-- MODAL OVERLAY -->
+<div class="overlay" id="overlay" onclick="closeModal()">
+  <div class="sheet" onclick="event.stopPropagation()">
+    <div class="sheet-handle"><div style="width:40px;height:4px;border-radius:2px;background:#374151"></div></div>
+    <div class="sheet-inner" id="sheet-content"></div>
+  </div>
+</div>
+
+<script>
+const RECIPES = {
+  "warm-lemon-ginger":{name:"লেবু-আদা গরম পানি",en:"Warm Lemon Ginger Water",emoji:"🫖",time:"2 min",cal:"10 kcal",tag:"drink",ingredients:["১ গ্লাস (250ml) কুসুম গরম পানি","½টা লেবুর রস","১ চা চামচ তাজা আদা কুচি বা আদার রস","১ চা চামচ মধু (optional)"],steps:["পানি গরম করো — ফুটন্ত না, কুসুম গরম হলেই হবে (50–60°C)।","আদা কুচি বা আদার রস পানিতে মেশাও।","লেবুর রস চিপে দাও।","মধু দিলে এই সময়ে মেশাও।","হালকা নেড়ে পান করো।"],tip:"ফুটন্ত পানিতে লেবু দিলে ভিটামিন C নষ্ট হয়, তাই কুসুম গরম রাখো।"},
+  "oats-bengali":{name:"বাংলা স্টাইল ওটস",en:"Bengali-Style Oats",emoji:"🥣",time:"10 min",cal:"280 kcal",tag:"veg",ingredients:["½ কাপ রোলড ওটস","১ কাপ পানি বা দুধ (চিনি ছাড়া)","১ চা চামচ হলুদ গুঁড়া","½ চা চামচ জিরা","৩-৪টা কাঁচামরিচ কুচি","২ চা চামচ পেঁয়াজ কুচি","লবণ পরিমাণমতো (কম)","ধনিয়া পাতা কুচি"],steps:["কড়াইয়ে সামান্য তেল গরম করো।","জিরা ফোড়ন দাও, তারপর পেঁয়াজ কুচি সোনালি করো।","কাঁচামরিচ ও হলুদ দিয়ে ১ মিনিট নাড়ো।","ওটস দিয়ে পানি বা দুধ ঢালো।","মাঝারি আঁচে ৫-৭ মিনিট নাড়তে থাকো যতক্ষণ ঘন হয়।","লবণ মিলিয়ে ধনিয়া পাতা দিয়ে পরিবেশন করো।"],tip:"মিষ্টি ওটস না খেয়ে সাভোরি বানাও — এটা বেশিক্ষণ পেট ভরা রাখে।"},
+  "red-rice-khichuri":{name:"লাল চালের খিচুড়ি",en:"Red Rice Khichuri",emoji:"🍚",time:"25 min",cal:"320 kcal",tag:"veg",ingredients:["½ কাপ লাল চাল (ধুয়ে ভিজিয়ে রাখো ১৫ মিনিট)","¼ কাপ মসুর ডাল","১ চা চামচ হলুদ","১ চা চামচ জিরা","২টা তেজপাতা","১ চা চামচ আদা-রসুন বাটা","লবণ সামান্য","১ চা চামচ সরিষার তেল"],steps:["চাল ও ডাল একসাথে ধুয়ে পাত্রে রাখো।","প্রেশার কুকারে তেল গরম করো, জিরা ও তেজপাতা ফোড়ন দাও।","আদা-রসুন বাটা দিয়ে ১ মিনিট ভাজো।","চাল ও ডাল দিয়ে হলুদ ও লবণ মেশাও।","২.৫ কাপ পানি দিয়ে ঢাকনা দাও।","৩টা সিটি পর্যন্ত রান্না করো।","গরম গরম পরিবেশন করো।"],tip:"লাল চাল সাদা চালের চেয়ে বেশি fiber ও nutrients দেয়, blood sugar ধীরে বাড়ায়।"},
+  "boiled-eggs":{name:"পারফেক্ট সিদ্ধ ডিম",en:"Perfect Boiled Eggs",emoji:"🥚",time:"12 min",cal:"140 kcal",tag:"meat",ingredients:["২টা ডিম","পানি (ডিম ডুবতে পারে এতটুকু)","১ চিমটি লবণ (পানিতে)","বরফ পানি (optional)"],steps:["পাত্রে পানি ফোটাও, লবণ দাও।","ফ্রিজের ডিম হলে আগে স্বাভাবিক তাপে আনো ৫ মিনিট।","ডিম আস্তে আস্তে ফুটন্ত পানিতে ছাড়ো।","Hard boiled: ১০-১২ মিনিট | Soft boiled: ৬-৭ মিনিট।","ডিম তুলে বরফ পানিতে ডুবিয়ে দাও ২ মিনিট।","খোসা ছাড়িয়ে খাও বা ফ্রিজে রাখো।"],tip:"বরফ পানিতে দিলে খোসা সহজে ছাড়ে এবং কুসুম সবুজ হয় না।"},
+  "grilled-chicken":{name:"গ্রিলড চিকেন (কম তেলে)",en:"Low-Oil Grilled Chicken",emoji:"🍗",time:"30 min",cal:"210 kcal",tag:"meat",ingredients:["২০০গ্রাম মুরগির বুকের মাংস (skinless)","১ চা চামচ আদা-রসুন বাটা","½ চা চামচ হলুদ","১ চা চামচ জিরা গুঁড়া","½ চা চামচ মরিচ গুঁড়া","লেবুর রস ১ চা চামচ","লবণ সামান্য","১ চা চামচ টক দই"],steps:["মাংস ধুয়ে পানি ঝরাও, fork দিয়ে ছিদ্র করো।","সব মশলা + দই + লেবুর রস মিশিয়ে মেরিনেড তৈরি করো।","মাংসে মেরিনেড মাখিয়ে ৩০ মিনিট ফ্রিজে রাখো।","নন-স্টিক প্যানে সামান্য তেল দিয়ে প্রতি পাশ ৫-৭ মিনিট রান্না করো।","ভেতরে সাদা ও রস পরিষ্কার না হওয়া পর্যন্ত রান্না করো।","সালাদ ও লেবু দিয়ে পরিবেশন করো।"],tip:"তেলের বদলে দই ব্যবহার করলে মাংস নরম থাকে এবং ক্যালোরি অনেক কমে।"},
+  "masoor-dal":{name:"কম তেলের মসুর ডাল",en:"Light Masoor Dal",emoji:"🫘",time:"20 min",cal:"180 kcal",tag:"veg",ingredients:["½ কাপ মসুর ডাল","১ চা চামচ হলুদ","১ চা চামচ জিরা","৩-৪ কোয়া রসুন কুচি","১টা পেঁয়াজ কুচি","২-৩টা কাঁচামরিচ","লবণ (কম)","১ চা চামচ সরিষার তেল","ধনিয়া পাতা"],steps:["ডাল ধুয়ে পানিতে সিদ্ধ করো হলুদ ও লবণ দিয়ে (১৫-২০ মিনিট)।","ডাল সিদ্ধ হলে চটকে মসৃণ করো।","আলাদা কড়াইয়ে তেল গরম করো।","জিরা ফোড়ন দাও, রসুন ও পেঁয়াজ সোনালি করো।","কাঁচামরিচ দিয়ে ১ মিনিট ভাজো।","সিদ্ধ ডালে ফোড়ন ঢেলে দাও।","ধনিয়া পাতা দিয়ে পরিবেশন করো।"],tip:"তেলের পরিমাণ ১ চামচের বেশি দিও না। ডাল প্রোটিন ও fiber দুটোই দেয়।"},
+  "mixed-veg-fry":{name:"মিক্সড সবজি ভাজি",en:"Mixed Vegetable Fry",emoji:"🥬",time:"15 min",cal:"120 kcal",tag:"veg",ingredients:["পটল ৬-৮টা (ছোট করে কাটা)","বা লাউ / করলা / ঢেঁড়স যেকোনো","পেঁয়াজ কুচি ১টা","রসুন ৩ কোয়া","হলুদ ½ চা চামচ","কাঁচামরিচ ২-৩টা","লবণ সামান্য","সরিষার তেল ১ চা চামচ"],steps:["সবজি ধুয়ে পছন্দমতো কেটে রাখো।","কড়াইয়ে তেল গরম করো।","পেঁয়াজ ও রসুন সোনালি করো।","হলুদ ও কাঁচামরিচ দিয়ে নাড়ো।","সবজি দিয়ে লবণ মেশাও।","ঢাকনা দিয়ে কম আঁচে ১০ মিনিট রান্না করো।","সবজি নরম হলে পানি শুকিয়ে নাও।"],tip:"করলা রক্তে শর্করা নিয়ন্ত্রণ করে। লাউ পানির পরিমাণ ঠিক রাখে।"},
+  "steamed-fish":{name:"ভাপা মাছ (রুই/তেলাপিয়া)",en:"Steamed Fish Bengali Style",emoji:"🐟",time:"20 min",cal:"160 kcal",tag:"meat",ingredients:["২ পিস মাছ (রুই বা তেলাপিয়া)","সরিষা বাটা ২ চা চামচ","নারিকেল কুচি ১ চা চামচ (optional)","কাঁচামরিচ ৩-৪টা","হলুদ ½ চা চামচ","লবণ সামান্য","সরিষার তেল ১ চা চামচ"],steps:["মাছ ধুয়ে হলুদ ও লবণ মেখে রাখো ১০ মিনিট।","সরিষা বাটা, কাঁচামরিচ, তেল একসাথে মেশাও।","মাছে এই মিশ্রণ ভালো করে মাখাও।","একটা বাটিতে মাছ রাখো, ঢেকে দাও।","বড় পাত্রে পানি ফুটিয়ে তার ওপর মাছের বাটি রেখে ভাপ দাও।","১৫-১৮ মিনিট ভাপে রান্না করো।","গরম ভাত বা রুটি দিয়ে পরিবেশন করো।"],tip:"ভাপা মাছে কোনো অতিরিক্ত তেল লাগে না — সবচেয়ে healthy রান্না পদ্ধতি।"},
+  "chola-boiled":{name:"মশলা সিদ্ধ ছোলা",en:"Spiced Boiled Chickpeas",emoji:"🫘",time:"5 min",cal:"150 kcal",tag:"veg",ingredients:["½ কাপ সিদ্ধ ছোলা","লেবুর রস ১ চা চামচ","কাঁচামরিচ কুচি ১টা","পেঁয়াজ কুচি সামান্য","ধনিয়া পাতা কুচি","জিরা গুঁড়া ½ চা চামচ","লবণ সামান্য"],steps:["সিদ্ধ ছোলা পানি ঝরিয়ে নাও।","সব উপকরণ একসাথে মিশিয়ে ভালো করে নাড়ো।","১০ মিনিট রেখে দিলে স্বাদ ভালো হয়।","সরাসরি খাও বা রুটি দিয়ে খাও।"],tip:"ছোলা উচ্চ প্রোটিন ও fiber — বিকেলের স্ন্যাক হিসেবে পারফেক্ট।"},
+  "spinach-lau":{name:"লাউ বা পালং শাক রান্না",en:"Lau / Spinach Light Curry",emoji:"🥬",time:"15 min",cal:"90 kcal",tag:"veg",ingredients:["২ কাপ লাউ কিউব বা পালং শাক","পেঁয়াজ কুচি ১টা","রসুন ২ কোয়া","হলুদ ½ চা চামচ","কাঁচামরিচ ২টা","লবণ সামান্য","১ চা চামচ তেল"],steps:["কড়াইয়ে তেল গরম করো, পেঁয়াজ ও রসুন সোনালি করো।","হলুদ ও কাঁচামরিচ দিয়ে নাড়ো।","লাউ বা পালং শাক দিয়ে লবণ মেশাও।","লাউ হলে ½ কাপ পানি দিয়ে ঢেকে রান্না করো।","পালং শাক হলে পানি ছাড়াই ২-৩ মিনিট রান্না হবে।","রান্না হলে নামিয়ে পরিবেশন করো।"],tip:"রাতে হালকা রাখো — লাউ ও পালং শাক পানির পরিমাণ ঠিক রাখে ও ক্যালোরি কম।"},
+  "chapati":{name:"গমের আটার রুটি",en:"Whole Wheat Chapati",emoji:"🫓",time:"20 min",cal:"100 kcal",tag:"veg",ingredients:["১ কাপ গমের আটা (whole wheat)","½ চা চামচ লবণ","পানি (পরিমাণমতো — নরম ময়দার জন্য)"],steps:["আটা ও লবণ মিশিয়ে আস্তে আস্তে পানি দিয়ে নরম ময়দা মাখো।","১০-১৫ মিনিট ঢেকে রাখো।","ছোট বল বানিয়ে বেলন দিয়ে গোলাকার পাতলা করো।","তাওয়া গরম করো (তেল ছাড়া)।","প্রতি পাশ ১-২ মিনিট করে সেঁকো।","ফুলে উঠলে নামিয়ে গরম গরম পরিবেশন করো।"],tip:"তেল ছাড়া রুটি বানাও। রাতে ভাতের বদলে ২টা রুটি খাও — ক্যালোরি কম।"},
+  "veg-soup":{name:"মিক্সড ভেজিটেবল স্যুপ",en:"Mixed Vegetable Soup",emoji:"🥣",time:"20 min",cal:"80 kcal",tag:"veg",ingredients:["গাজর ১টা কিউব করা","বিন্স ১ মুঠো","ফুলকপি ছোট টুকরো","পেঁয়াজ ১টা","রসুন ৩ কোয়া","আদা কুচি","লবণ ও গোলমরিচ","২ কাপ পানি বা হালকা মুরগির ঝোল"],steps:["পেঁয়াজ, রসুন, আদা হালকা ভেজে নাও।","সব সবজি দিয়ে পানি ঢালো।","লবণ ও গোলমরিচ দিয়ে ১৫ মিনিট সিদ্ধ করো।","হালকা ব্লেন্ড করতে পারো বা দানা দানা রাখতে পারো।","গরম গরম পরিবেশন করো।"],tip:"রাতে সবচেয়ে ভালো খাবার — খুব কম ক্যালোরি কিন্তু পেট ভরে।"},
+  "banana-preworkout":{name:"প্রি-ওয়ার্কআউট কলা",en:"Pre-Workout Banana",emoji:"🍌",time:"1 min",cal:"90 kcal",tag:"veg",ingredients:["১টা পাকা কলা","১ গ্লাস পানি (ঠান্ডা না)"],steps:["gym যাওয়ার ৩০-৪৫ মিনিট আগে কলা খাও।","সাথে ১ গ্লাস পানি পান করো।","ভারী কিছু খেয়ো না এর পাশাপাশি।"],tip:"কলার natural sugar দ্রুত energy দেয় — gym-এ performance ভালো হবে।"},
+  "post-workout-protein":{name:"পোস্ট-ওয়ার্কআউট ডিম + দুধ",en:"Post-Workout Protein",emoji:"🥛",time:"5 min",cal:"230 kcal",tag:"meat",ingredients:["২টা সিদ্ধ ডিম (সাদা অংশসহ)","১ গ্লাস দুধ (চিনি ছাড়া, উষ্ণ)"],steps:["gym শেষ হওয়ার ৩০ মিনিটের মধ্যে খেতে হবে।","ডিম আগে থেকে সিদ্ধ করে রাখো।","দুধ হালকা গরম করো।","একসাথে খাও।"],tip:"এই সময় protein সবচেয়ে দ্রুত absorb হয় — muscle তৈরি এখানেই হয়।"},
+};
+
+const WEEK=[
+  {day:"সোম",en:"MON",type:"gym",wake:"৯:৩০–১০ AM",sleep:"১ AM",work:null,gym:{time:"১১ AM – ১২:৩০ PM",split:"Push"},gymIdx:0,tag:"gym"},
+  {day:"মঙ্গল",en:"TUE",type:"earlywork",wake:"৩:৩০ AM",sleep:"~১১ PM",work:{time:"৪ AM – ৯ AM"},gym:null,tag:"work",note:"Early work day — gym নেই। Energy বাঁচাও, বেশি rest নাও।"},
+  {day:"বুধ",en:"WED",type:"gym",wake:"৯:৩০–১০ AM",sleep:"১ AM",work:null,gym:{time:"১১ AM – ১২:৩০ PM",split:"Pull"},gymIdx:1,tag:"gym"},
+  {day:"বৃহঃ",en:"THU",type:"gym",wake:"৯:৩০–১০ AM",sleep:"১ AM",work:null,gym:{time:"১১ AM – ১২:৩০ PM",split:"Legs+Core"},gymIdx:2,tag:"gym"},
+  {day:"শুক্র",en:"FRI",type:"earlywork",wake:"৩:৩০ AM",sleep:"~১১ PM",work:{time:"৪ AM – ৭ AM"},gym:null,tag:"work",note:"Early work day — gym নেই। বাড়িতে হালকা stretching করতে পারো।"},
+  {day:"শনি",en:"SAT",type:"workday",wake:"১০ AM",sleep:"~৩ AM",work:{time:"১১ AM – ৬ PM (+কখনো ১১ PM–৩ AM)"},gym:null,tag:"rest",note:"লম্বা কাজের দিন। Meal prep করে রাখো।"},
+  {day:"রবি",en:"SUN",type:"workday",wake:"৯:৩০ AM",sleep:"~১২ AM",work:{time:"১২ PM – ৬ PM"},gym:null,tag:"rest",note:"কাজের দিন — gym নেই। Rest এবং recovery করো।"},
+];
+
+const MEALS_GYM=[
+  {id:"wakeup",time:"১০ AM",emoji:"🌅",label:"Wake-Up",items:[{name:"লেবু-আদা গরম পানি",r:"warm-lemon-ginger",type:"drink"}]},
+  {id:"breakfast",time:"১০:৩০ AM",emoji:"🍳",label:"Breakfast",items:[{name:"পারফেক্ট সিদ্ধ ডিম",r:"boiled-eggs",type:"meat"},{name:"বাংলা স্টাইল ওটস",r:"oats-bengali",type:"veg"}]},
+  {id:"pre",time:"১০:১৫ AM",emoji:"🍌",label:"Pre-Gym",items:[{name:"প্রি-ওয়ার্কআউট কলা",r:"banana-preworkout",type:"veg"}]},
+  {id:"post",time:"১২:৩০ PM",emoji:"🥛",label:"Post-Gym",items:[{name:"পোস্ট-ওয়ার্কআউট ডিম + দুধ",r:"post-workout-protein",type:"meat"}]},
+  {id:"lunch",time:"২:৩০ PM",emoji:"🍛",label:"Lunch",items:[{name:"লাল চালের খিচুড়ি",r:"red-rice-khichuri",type:"veg"},{name:"গ্রিলড চিকেন",r:"grilled-chicken",type:"meat"},{name:"মসুর ডাল",r:"masoor-dal",type:"veg"},{name:"মিক্সড সবজি ভাজি",r:"mixed-veg-fry",type:"veg"}]},
+  {id:"snack",time:"৫:৩০ PM",emoji:"🫘",label:"Snack",items:[{name:"মশলা সিদ্ধ ছোলা",r:"chola-boiled",type:"veg"}]},
+  {id:"dinner",time:"৯ PM",emoji:"🌙",label:"Dinner",items:[{name:"ভাপা মাছ",r:"steamed-fish",type:"meat"},{name:"লাউ বা পালং শাক",r:"spinach-lau",type:"veg"},{name:"রুটি / অল্প ভাত",r:"chapati",type:"veg"},{name:"ভেজিটেবল স্যুপ",r:"veg-soup",type:"veg"}]},
+];
+const MEALS_EARLYWORK=[
+  {id:"early",time:"৩:৩০ AM",emoji:"⚡",label:"Pre-Work",items:[{name:"পারফেক্ট সিদ্ধ ডিম",r:"boiled-eggs",type:"meat"},{name:"লেবু-আদা গরম পানি",r:"warm-lemon-ginger",type:"drink"}]},
+  {id:"postwork",time:"৯:৩০ AM",emoji:"🍳",label:"Post-Work Bfast",items:[{name:"বাংলা স্টাইল ওটস",r:"oats-bengali",type:"veg"},{name:"পারফেক্ট সিদ্ধ ডিম",r:"boiled-eggs",type:"meat"}]},
+  {id:"lunch",time:"১:৩০ PM",emoji:"🍛",label:"Lunch",items:[{name:"লাল চালের খিচুড়ি",r:"red-rice-khichuri",type:"veg"},{name:"গ্রিলড চিকেন",r:"grilled-chicken",type:"meat"},{name:"মসুর ডাল",r:"masoor-dal",type:"veg"}]},
+  {id:"snack",time:"৫ PM",emoji:"🫘",label:"Snack",items:[{name:"মশলা সিদ্ধ ছোলা",r:"chola-boiled",type:"veg"}]},
+  {id:"dinner",time:"৮ PM",emoji:"🌙",label:"Dinner",items:[{name:"ভাপা মাছ",r:"steamed-fish",type:"meat"},{name:"লাউ বা পালং শাক",r:"spinach-lau",type:"veg"},{name:"রুটি / অল্প ভাত",r:"chapati",type:"veg"}]},
+];
+const MEALS_WORKDAY=[
+  {id:"wakeup",time:"৯:৩০ AM",emoji:"🌅",label:"Wake-Up",items:[{name:"লেবু-আদা গরম পানি",r:"warm-lemon-ginger",type:"drink"}]},
+  {id:"breakfast",time:"১০ AM",emoji:"🍳",label:"Breakfast",items:[{name:"পারফেক্ট সিদ্ধ ডিম",r:"boiled-eggs",type:"meat"},{name:"বাংলা স্টাইল ওটস",r:"oats-bengali",type:"veg"}]},
+  {id:"lunch",time:"১:৩০ PM",emoji:"🍛",label:"Lunch",items:[{name:"লাল চালের খিচুড়ি",r:"red-rice-khichuri",type:"veg"},{name:"গ্রিলড চিকেন",r:"grilled-chicken",type:"meat"},{name:"মসুর ডাল",r:"masoor-dal",type:"veg"},{name:"মিক্সড সবজি ভাজি",r:"mixed-veg-fry",type:"veg"}]},
+  {id:"snack",time:"৪:৩০ PM",emoji:"🫘",label:"Snack",items:[{name:"মশলা সিদ্ধ ছোলা",r:"chola-boiled",type:"veg"}]},
+  {id:"dinner",time:"৮:৩০ PM",emoji:"🌙",label:"Dinner",items:[{name:"ভাপা মাছ",r:"steamed-fish",type:"meat"},{name:"লাউ বা পালং শাক",r:"spinach-lau",type:"veg"},{name:"রুটি / অল্প ভাত",r:"chapati",type:"veg"},{name:"ভেজিটেবল স্যুপ",r:"veg-soup",type:"veg"}]},
+];
+
+function getMeals(t){return t==="gym"?MEALS_GYM:t==="earlywork"?MEALS_EARLYWORK:MEALS_WORKDAY}
+
+const GYM_DAYS=[
+  {label:"সোমবার",split:"Push — Chest + Shoulders + Triceps",emoji:"💪",color:"#ef4444",time:"~70 min",exercises:[
+    {name:"Treadmill Warm-Up",bn:"ট্রেডমিল ওয়ার্ম আপ",sets:"–",reps:"10 মিনিট",rest:"–",muscles:"Full Body Warm-up",how:"হালকা গতিতে ৫ মিনিট হাঁটো, তারপর মাঝারি দৌড় ৫ মিনিট। হার্ট রেট বাড়িয়ে নাও।",tip:"ওয়ার্ম আপ ছাড়া হেভি লিফটিং করলে ইনজুরি হতে পারে।"},
+    {name:"Flat Bench Press",bn:"ফ্ল্যাট বেঞ্চ প্রেস",sets:"4",reps:"10-12",rest:"60 sec",muscles:"Pectorals, Triceps, Front Deltoid",how:"বেঞ্চে শুয়ে পড়ো, পা মেঝেতে ফ্ল্যাট রাখো। বার বুকের কাছে নামাও (nipple line), তারপর সোজা ওপরে ঠেলো। কনুই 45° কোণে রাখো।",tip:"শুরুতে হালকা ওজন দিয়ে ফর্ম শিখো। ব্যথা পেলে থামো।"},
+    {name:"Incline Dumbbell Press",bn:"ইনক্লাইন ডাম্বেল প্রেস",sets:"3",reps:"12",rest:"60 sec",muscles:"Upper Chest, Shoulders",how:"বেঞ্চ ৩০-৪৫° কোণে সেট করো। ডাম্বেল বুকের পাশে রাখো, ওপরে ঠেলো — দুই হাত শীর্ষে মিলিত হবে।",tip:"Upper chest তৈরি করে — শার্টের ভেতরে ভালো দেখায়।"},
+    {name:"Overhead Press (OHP)",bn:"ওভারহেড প্রেস",sets:"4",reps:"10",rest:"60 sec",muscles:"Deltoids, Triceps, Traps",how:"দাঁড়িয়ে বার কাঁধের সামনে ধরো। সোজা মাথার ওপরে ঠেলো। পিঠ সোজা, কোর টাইট রাখো।",tip:"Shoulder builder — চওড়া কাঁধ jawline আরো prominent করে।"},
+    {name:"Lateral Raises",bn:"ল্যাটেরাল রেইজেস",sets:"3",reps:"15",rest:"45 sec",muscles:"Lateral Deltoid",how:"হালকা ডাম্বেল দুই পাশে ধরো। কনুই সামান্য বাঁকা রেখে কাঁধ সমান পর্যন্ত তোলো। ধীরে নামাও।",tip:"Side shoulder তৈরি করে — ওপর থেকে চওড়া দেখায়।"},
+    {name:"Cable Flyes",bn:"কেবল ফ্লাইস",sets:"3",reps:"15",rest:"45 sec",muscles:"Inner & Outer Chest",how:"দুই পাশে হ্যান্ডেল ধরো, সামনে এসে বুকের মাঝখানে হাত মেলাও। কনুই সামান্য বাঁকা রাখো।",tip:"বুকের ভেতরে চাপ অনুভব করবে — সেটাই সঠিক।"},
+    {name:"Tricep Pushdown",bn:"ট্রাইসেপ পুশডাউন",sets:"3",reps:"15",rest:"45 sec",muscles:"Triceps",how:"কেবল মেশিনে রোপ বা বার অ্যাটাচ করো। কনুই বুকের পাশে চেপে রাখো, শুধু হাতের নিচের অংশ নাড়াও।",tip:"কনুই নড়লে ট্রাইসেপে চাপ কমে যায়।"},
+    {name:"Overhead Tricep Extension",bn:"ওভারহেড ট্রাইসেপ এক্সটেনশন",sets:"3",reps:"12",rest:"45 sec",muscles:"Long Head Tricep",how:"একটা ডাম্বেল মাথার ওপরে দুই হাত দিয়ে ধরো। কনুই কানের পাশে রেখে ধীরে মাথার পেছনে নামাও, তারপর ওপরে তোলো।",tip:"লং হেড ট্রাইসেপ তৈরি করে — বাহু মোটা দেখায়।"},
+  ]},
+  {label:"বুধবার",split:"Pull — Back + Biceps",emoji:"🦾",color:"#3b82f6",time:"~70 min",exercises:[
+    {name:"Rowing Machine Warm-Up",bn:"রোয়িং মেশিন ওয়ার্ম আপ",sets:"–",reps:"8 মিনিট",rest:"–",muscles:"Back, Core Warm-up",how:"পেছনে টানো, সামনে আসো। পিঠ সোজা রাখো সবসময়। ধীরে ধীরে গতি বাড়াও।",tip:"পিঠের জন্য সবচেয়ে ভালো ওয়ার্ম আপ।"},
+    {name:"Lat Pulldown",bn:"ল্যাট পুলডাউন",sets:"4",reps:"12",rest:"60 sec",muscles:"Latissimus Dorsi",how:"বারে wide grip ধরো। বুক সামান্য সামনে হেলাও, বার বুকের কাছে টানো — কনুই পাঁজরের দিকে আসবে। ধীরে ওপরে ছাড়ো।",tip:"পিঠ চওড়া করে — V-shape তৈরি করে।"},
+    {name:"Seated Cable Row",bn:"সিটেড কেবল রো",sets:"4",reps:"12",rest:"60 sec",muscles:"Mid Back, Rhomboids",how:"সোজা বসো, কেবল ধরে বুকের দিকে টানো — কনুই পেছনে যাবে। কাঁধ পেছনে টানো, বুক সামনে রাখো।",tip:"পিঠের মাঝখান মোটা করে।"},
+    {name:"Dumbbell Single Arm Row",bn:"ডাম্বেল সিঙ্গেল আর্ম রো",sets:"3",reps:"12 each side",rest:"45 sec",muscles:"Lats, Rhomboids",how:"বেঞ্চে এক হাত ও এক হাঁটু রাখো। অন্য হাতে ডাম্বেল নিয়ে কোমরের কাছে টানো। পিঠ সমান রাখো।",tip:"এক দিক করে মনোযোগ দেওয়া যায় — ভালো isolation।"},
+    {name:"Face Pull",bn:"ফেস পুল",sets:"3",reps:"15",rest:"45 sec",muscles:"Rear Deltoid, Rotator Cuff",how:"কেবল মেশিনে rope ধরো মুখ সমান উচ্চতায়। মুখের দিকে টানো — কনুই কাঁধের সমান উচ্চতায় রাখো।",tip:"Posture ঠিক রাখে। কাঁধের পেছন তৈরি করে।"},
+    {name:"Barbell Bicep Curl",bn:"বার্বেল বাইসেপ কার্ল",sets:"4",reps:"10-12",rest:"60 sec",muscles:"Biceps Short + Long Head",how:"সোজা দাঁড়াও, বার underhand grip ধরো। কনুই স্থির রেখে বার কাঁধের কাছে তোলো। ধীরে নামাও।",tip:"শরীর দুলিও না — দুললে বাইসেপে চাপ কমে যায়।"},
+    {name:"Hammer Curl",bn:"হ্যামার কার্ল",sets:"3",reps:"12",rest:"45 sec",muscles:"Brachialis, Biceps",how:"ডাম্বেল neutral grip (হাতের মুঠো একে অপরের দিকে মুখ করা)। সরাসরি ওপরে তোলো।",tip:"Brachialis muscle তৈরি করে — বাহু মোটা দেখায়।"},
+  ]},
+  {label:"বৃহস্পতিবার",split:"Legs + Core + HIIT",emoji:"🦵",color:"#10b981",time:"~75 min",exercises:[
+    {name:"Cycling Warm-Up",bn:"সাইকেলিং ওয়ার্ম আপ",sets:"–",reps:"10 মিনিট",rest:"–",muscles:"Legs Warm-up",how:"স্টেশনারি বাইকে হালকা থেকে মাঝারি গতিতে সাইকেল চালাও।",tip:"পায়ের রক্ত সঞ্চালন বাড়াও।"},
+    {name:"Barbell Squat",bn:"বার্বেল স্কোয়াট",sets:"4",reps:"10-12",rest:"90 sec",muscles:"Quads, Hamstrings, Glutes, Core",how:"বার কাঁধে রাখো, পা কাঁধ সমান ফাঁক করো। হাঁটু পায়ের আঙুলের বাইরে না গিয়ে বসো যতক্ষণ উরু মাটির সমান না হয়। পিঠ সোজা, বুক সামনে।",tip:"King of exercises — পুরো শরীরের metabolism বাড়ায়।"},
+    {name:"Leg Press",bn:"লেগ প্রেস",sets:"3",reps:"15",rest:"60 sec",muscles:"Quads, Hamstrings",how:"মেশিনে পিঠ ঠেকিয়ে পা প্ল্যাটফর্মে রাখো। হাঁটু বুকের কাছে আনো তারপর ঠেলো। হাঁটু সম্পূর্ণ লক করো না।",tip:"স্কোয়াটের পর ভালো supplement exercise।"},
+    {name:"Romanian Deadlift",bn:"রোমানিয়ান ডেডলিফট",sets:"3",reps:"12",rest:"60 sec",muscles:"Hamstrings, Lower Back",how:"বার সামনে ধরো, হাঁটু সামান্য বাঁকা রেখে কোমর থেকে সামনে হেলাও। পিঠ সোজা রাখো। পায়ের পেছনে টান অনুভব করো।",tip:"Hamstring stretch এখানে সবচেয়ে বেশি হয়।"},
+    {name:"Plank",bn:"প্ল্যাংক",sets:"3",reps:"45-60 sec",rest:"30 sec",muscles:"Core, Abs, Shoulders",how:"কনুই মেঝেতে রাখো, শরীর সোজা রাখো — মাথা থেকে গোড়ালি পর্যন্ত। পেট ভেতরে টানো।",tip:"Core strongest করে — fat loss-এ সাহায্য করে।"},
+    {name:"Bicycle Crunches",bn:"বাইসাইকেল ক্রাঞ্চ",sets:"3",reps:"20 each side",rest:"30 sec",muscles:"Abs, Obliques",how:"মাটিতে শুয়ে হাত মাথার পেছনে। এক হাঁটু বুকে আনো, বিপরীত কনুই সেই হাঁটুর দিকে মোড়াও। পর্যায়ক্রমে করো।",tip:"Obliques কাজ করে — কোমর সরু করে।"},
+    {name:"Leg Raises",bn:"লেগ রেইজেস",sets:"3",reps:"15",rest:"30 sec",muscles:"Lower Abs, Hip Flexors",how:"মাটিতে শুয়ে পড়ো। হাত পাশে রাখো। সোজা পা একসাথে ৯০° তোলো, ধীরে নামাও — মাটি স্পর্শ না করে।",tip:"Lower abs কাজ করে — পেটের নিচের চর্বি কমায়।"},
+    {name:"HIIT Cardio Finisher",bn:"HIIT ফিনিশার",sets:"–",reps:"15 মিনিট",rest:"–",muscles:"Full Body Fat Burn",how:"৩০ সেকেন্ড ফুল স্পিড দৌড়, ৩০ সেকেন্ড হাঁটো — এটা ১৫ বার করো।",tip:"এটাই সবচেয়ে বেশি face fat কমায়। শেষে করো — শরীরের সব energy শেষ করো।"},
+  ]},
+];
+
+const TAG_C={
+  veg:{bg:"rgba(16,185,129,.12)",border:"rgba(16,185,129,.3)",text:"#34d399",dot:"#10b981"},
+  meat:{bg:"rgba(249,115,22,.12)",border:"rgba(249,115,22,.3)",text:"#fb923c",dot:"#f97316"},
+  drink:{bg:"rgba(59,130,246,.12)",border:"rgba(59,130,246,.3)",text:"#60a5fa",dot:"#3b82f6"},
+};
+const DAY_TC={gym:"#10b981",work:"#f59e0b",rest:"#6b7280"};
+
+let state={tab:"schedule",dayIdx:0,mealIdx:0,gymIdx:0};
+
+function showTab(t){
+  state.tab=t;
+  document.querySelectorAll('.tab').forEach(el=>el.classList.remove('active'));
+  event.target.classList.add('active');
+  render();
+}
+
+function render(){
+  const c=document.getElementById('content');
+  if(state.tab==='schedule') c.innerHTML=renderSchedule();
+  else if(state.tab==='diet') c.innerHTML=renderDiet();
+  else c.innerHTML=renderGym();
+}
+
+function renderSchedule(){
+  return `<div class="section">
+    <div class="section-label">তোমার সাপ্তাহিক রুটিন · Your Weekly Routine</div>
+    ${WEEK.map((d,i)=>{
+      const isGym=d.tag==="gym";
+      const tc=DAY_TC[d.tag];
+      return `<div class="card ${isGym?'gym-card':''}">
+        ${isGym?'<div class="gym-bar"></div>':''}
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;${isGym?'padding-left:10px':''}">
+          <div style="flex:1">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:7px">
+              <span style="font-size:15px;font-weight:900;color:${tc}">${d.en}</span>
+              <span style="color:#9ca3af;font-size:13px;font-weight:700">${d.day}</span>
+              ${isGym?`<span class="badge" style="color:#10b981;background:rgba(16,185,129,.15);border-color:rgba(16,185,129,.3)">GYM</span>`:''}
+              ${d.tag==='work'?`<span class="badge" style="color:#f59e0b;background:rgba(245,158,11,.12);border-color:rgba(245,158,11,.3)">WORK</span>`:''}
+              ${d.tag==='rest'?`<span class="badge" style="color:#6b7280;background:rgba(107,114,128,.12);border-color:rgba(107,114,128,.3)">REST</span>`:''}
+            </div>
+            <div style="color:#6b7280;font-size:11px;margin-bottom:3px">⏰ উঠি ${d.wake} · ঘুমাই ${d.sleep}</div>
+            ${d.work?`<div style="color:#f59e0b;font-size:12px;font-weight:600;margin-bottom:3px">💼 Jim's IT: ${d.work.time}</div>`:''}
+            ${d.gym?`<div style="color:#10b981;font-size:12px;font-weight:700;margin-bottom:3px">🏋️ ${d.gym.time} · ${d.gym.split}</div>`:''}
+            ${d.note?`<div style="color:#4b5563;font-size:11px;margin-top:4px;line-height:1.5">${d.note}</div>`:''}
+          </div>
+          <div style="display:flex;flex-direction:column;gap:6px;margin-left:10px;flex-shrink:0">
+            <button onclick="goDiet(${i})" style="background:#1f2937;border:1px solid #374151;border-radius:10px;padding:7px 10px;color:#d1d5db;font-size:11px;font-weight:700;white-space:nowrap">🍛 Diet</button>
+            ${isGym?`<button onclick="goGym(${d.gymIdx})" style="background:rgba(16,185,129,.15);border:1px solid rgba(16,185,129,.3);border-radius:10px;padding:7px 10px;color:#10b981;font-size:11px;font-weight:700;white-space:nowrap">💪 Gym</button>`:''}
+          </div>
+        </div>
+      </div>`;
+    }).join('')}
+  </div>`;
+}
+
+function goDiet(i){
+  state.dayIdx=i; state.mealIdx=0; state.tab='diet';
+  document.querySelectorAll('.tab').forEach((el,idx)=>el.classList.toggle('active',idx===1));
+  render();
+}
+function goGym(i){
+  state.gymIdx=i; state.tab='gym';
+  document.querySelectorAll('.tab').forEach((el,idx)=>el.classList.toggle('active',idx===2));
+  render();
+}
+
+function renderDiet(){
+  const day=WEEK[state.dayIdx];
+  const meals=getMeals(day.type);
+  const meal=meals[state.mealIdx]||meals[0];
+  const tc=DAY_TC[day.tag];
+  return `
+    <div class="hscroll">
+      ${WEEK.map((d,i)=>`
+        <button class="day-pill" style="background:${state.dayIdx===i?DAY_TC[d.tag]:'#1f2937'}" onclick="selDay(${i})">
+          <span style="font-size:13px;font-weight:900;color:${state.dayIdx===i?'#fff':DAY_TC[d.tag]}">${d.en}</span>
+          <span style="font-size:9px;margin-top:2px;color:${state.dayIdx===i?'rgba(255,255,255,.8)':'#4b5563'};font-weight:700">${d.day}</span>
+          <span style="font-size:10px;margin-top:1px">${d.tag==='gym'?'💪':d.work?'💼':'😴'}</span>
+        </button>`).join('')}
+    </div>
+    <div style="margin:0 16px 10px;background:#111827;border-radius:12px;padding:10px 14px;border:1px solid #1f2937;display:flex;justify-content:space-between;align-items:center">
+      <div>
+        <div style="color:${tc};font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-bottom:2px">${day.day} · ${day.en}</div>
+        <div style="color:#9ca3af;font-size:12px">${day.tag==='gym'?'🏋️ Gym Day — '+day.gym.split:day.work?'💼 Work: '+day.work.time:'😴 Rest Day'}</div>
+      </div>
+      <div style="color:#d1d5db;font-size:12px;font-weight:700;text-align:right">⏰ ${day.wake}</div>
+    </div>
+    <div class="hscroll">
+      ${meals.map((m,i)=>`
+        <button class="meal-pill" style="background:${state.mealIdx===i?'#10b981':'#1f2937'}" onclick="selMeal(${i})">
+          <span style="font-size:16px">${m.emoji}</span>
+          <span style="font-size:9px;margin-top:3px;white-space:nowrap;font-weight:700;color:${state.mealIdx===i?'#fff':'#6b7280'}">${m.time}</span>
+        </button>`).join('')}
+    </div>
+    <div style="padding:0 16px 24px">
+      <div class="card" style="margin-bottom:12px">
+        <div style="color:#10b981;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;margin-bottom:3px">${meal.label}</div>
+        <div style="color:#f9fafb;font-size:18px;font-weight:800;margin-bottom:14px">${meal.emoji} ${meal.label}</div>
+        ${meal.items.map(item=>{
+          const c=TAG_C[item.type]; const rec=RECIPES[item.r];
+          return `<button class="food-row" style="background:${c.bg};border:1px solid ${c.border}" onclick="openRecipe('${item.r}')">
+            <div style="display:flex;align-items:center;gap:10px;flex:1">
+              <span style="font-size:20px">${rec?.emoji||'🍽'}</span>
+              <div>
+                <div style="color:#f3f4f6;font-size:13px;font-weight:700">${item.name}</div>
+                <div style="color:#6b7280;font-size:11px;margin-top:2px">${rec?.cal} · ${rec?.time}</div>
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px">
+              <span class="badge" style="color:${c.text};background:${c.bg};border-color:${c.border}">${item.type}</span>
+              <span style="color:#4b5563;font-size:16px">›</span>
+            </div>
+          </button>`;
+        }).join('')}
+      </div>
+      <div class="rules">
+        <div style="color:#f59e0b;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;margin-bottom:10px">⚡ Daily Rules</div>
+        ${[['💧','দিনে ৩ লিটার পানি পান করো'],['🚫','ভাজাপোড়া, চিনি, কোল্ড ড্রিংক বন্ধ'],['🧂','লবণ কম — ফেসের ফোলাভাব কমাবে'],['😴','৭-৮ ঘণ্টা ঘুমাও — এখানেই fat burn হয়']].map(t=>`
+          <div class="rule-row"><span style="font-size:16px">${t[0]}</span><span style="color:#d1d5db;font-size:13px">${t[1]}</span></div>`).join('')}
+      </div>
+    </div>`;
+}
+
+function selDay(i){state.dayIdx=i;state.mealIdx=0;render()}
+function selMeal(i){state.mealIdx=i;render()}
+
+function renderGym(){
+  const gym=GYM_DAYS[state.gymIdx];
+  return `
+    <div class="gym-tab-bar" style="--gym-color:${gym.color}">
+      ${GYM_DAYS.map((g,i)=>`
+        <button class="gym-tab ${state.gymIdx===i?'active':''}" style="${state.gymIdx===i?'color:'+g.color:''}" onclick="selGym(${i})">
+          <div style="font-size:18px">${g.emoji}</div>
+          <div>${['সোম','বুধ','বৃহঃ'][i]}</div>
+        </button>`).join('')}
+    </div>
+    <div style="padding:14px 16px 24px">
+      <div class="card" style="margin-bottom:14px">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div>
+            <div style="color:${gym.color};font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-bottom:2px">${gym.label}</div>
+            <div style="color:#f9fafb;font-size:16px;font-weight:800">${gym.emoji} ${gym.split}</div>
+            <div style="color:#4b5563;font-size:12px;margin-top:3px">🕐 ১১ AM – ১২:৩০ PM</div>
+          </div>
+          <div style="background:#1f2937;border-radius:10px;padding:8px 12px;text-align:center">
+            <div style="color:${gym.color};font-size:14px;font-weight:800">${gym.time}</div>
+            <div style="color:#4b5563;font-size:10px">duration</div>
+          </div>
+        </div>
+      </div>
+      ${gym.exercises.map((ex,i)=>`
+        <button class="ex-row" onclick="openExercise(${state.gymIdx},${i})">
+          <div class="ex-num" style="border:2px solid ${gym.color};color:${gym.color}">${i+1}</div>
+          <div style="flex:1">
+            <div style="color:#f3f4f6;font-size:13px;font-weight:700">${ex.name}</div>
+            <div style="color:#6b7280;font-size:11px;margin-top:3px">${ex.bn}</div>
+            <div style="margin-top:4px">
+              ${ex.sets!=='–'?`<span class="chip">${ex.sets} sets</span>`:''}
+              <span class="chip">${ex.reps}</span>
+              ${ex.rest!=='–'?`<span class="chip">rest ${ex.rest}</span>`:''}
+            </div>
+          </div>
+          <span style="color:#374151;font-size:20px">›</span>
+        </button>`).join('')}
+      <div class="rules" style="margin-top:14px">
+        <div style="color:#a78bfa;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;margin-bottom:10px">⚡ Gym Rules</div>
+        ${[['🍌','gym যাওয়ার ৩০ মিনিট আগে কলা খাও'],['💧','gym-এ ৫০০ml পানি পান করো'],['🥛','gym শেষে ৩০ মিনিটের মধ্যে ডিম + দুধ'],['⚖️','শুরুতে হালকা ওজন, form শিখে তারপর বাড়াও'],['📸','প্রতি সপ্তাহে ছবি তুলো — progress দেখো']].map(t=>`
+          <div class="rule-row"><span style="font-size:16px">${t[0]}</span><span style="color:#d1d5db;font-size:13px">${t[1]}</span></div>`).join('')}
+      </div>
+    </div>`;
+}
+
+function selGym(i){state.gymIdx=i;render()}
+
+function openRecipe(id){
+  const r=RECIPES[id]; if(!r) return;
+  const c=TAG_C[r.tag];
+  document.getElementById('sheet-content').innerHTML=`
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px">
+      <span style="font-size:40px">${r.emoji}</span>
+      <div>
+        <div style="color:${c.text};font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-bottom:2px">${r.tag}</div>
+        <div style="color:#f9fafb;font-size:18px;font-weight:800;line-height:1.2">${r.name}</div>
+        <div style="color:#6b7280;font-size:12px;margin-top:2px">${r.en}</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;margin-bottom:18px">
+      <div style="background:#1f2937;border:1px solid #374151;border-radius:20px;padding:5px 12px;font-size:12px;color:#d1d5db">⏱ ${r.time}</div>
+      <div style="background:#1f2937;border:1px solid #374151;border-radius:20px;padding:5px 12px;font-size:12px;color:#d1d5db">🔥 ${r.cal}</div>
+    </div>
+    <div style="color:#9ca3af;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;margin-bottom:8px">উপকরণ · Ingredients</div>
+    ${r.ingredients.map(ing=>`
+      <div class="ing-row" style="background:${c.bg};border:1px solid ${c.border};margin-bottom:6px">
+        <span style="color:${c.dot};margin-top:3px;flex-shrink:0">●</span>
+        <span style="color:#e5e7eb;font-size:13px;line-height:1.4">${ing}</span>
+      </div>`).join('')}
+    <div style="color:#9ca3af;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;margin:14px 0 8px">রান্নার ধাপ · Steps</div>
+    ${r.steps.map((s,i)=>`
+      <div style="display:flex;gap:12px;align-items:flex-start;margin-bottom:8px">
+        <div class="step-num" style="border:1.5px solid ${c.dot};color:${c.text}">${i+1}</div>
+        <div style="color:#d1d5db;font-size:13px;line-height:1.6;padding-top:3px">${s}</div>
+      </div>`).join('')}
+    <div class="tip-box" style="margin-top:14px">
+      <div style="color:#fbbf24;font-size:11px;font-weight:700;margin-bottom:3px">💡 টিপ</div>
+      <div style="color:#d1d5db;font-size:13px;line-height:1.5">${r.tip}</div>
+    </div>
+    <button class="close-btn" onclick="closeModal()" style="margin-top:16px">বন্ধ করো · Close</button>`;
+  showModal();
+}
+
+function openExercise(gi,ei){
+  const gym=GYM_DAYS[gi]; const ex=gym.exercises[ei];
+  document.getElementById('sheet-content').innerHTML=`
+    <div style="color:#f9fafb;font-size:18px;font-weight:800;margin-bottom:4px">${ex.name}</div>
+    <div style="color:#9ca3af;font-size:13px;margin-bottom:16px">${ex.bn}</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:14px">
+      ${[['Sets',ex.sets],['Reps',ex.reps],['Rest',ex.rest]].map(s=>`
+        <div class="stat-box">
+          <div style="color:${gym.color};font-size:14px;font-weight:800">${s[1]}</div>
+          <div style="color:#6b7280;font-size:10px;margin-top:2px">${s[0]}</div>
+        </div>`).join('')}
+    </div>
+    <div class="muscles-box">
+      <div style="color:#a78bfa;font-size:11px;font-weight:700;margin-bottom:3px">💪 MUSCLES WORKED</div>
+      <div style="color:#e5e7eb;font-size:13px">${ex.muscles}</div>
+    </div>
+    <div style="color:#9ca3af;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;margin-bottom:8px">কীভাবে করবে · How To</div>
+    <div class="how-box">
+      <div style="color:#d1d5db;font-size:14px;line-height:1.7">${ex.how}</div>
+    </div>
+    <div class="tip-box green">
+      <div style="color:#34d399;font-size:11px;font-weight:700;margin-bottom:3px">✅ টিপ</div>
+      <div style="color:#d1d5db;font-size:13px;line-height:1.5">${ex.tip}</div>
+    </div>
+    <button class="close-btn" onclick="closeModal()">বন্ধ করো · Close</button>`;
+  showModal();
+}
+
+function showModal(){
+  const ov=document.getElementById('overlay');
+  ov.classList.add('show');
+  document.body.style.overflow='hidden';
+}
+function closeModal(){
+  const ov=document.getElementById('overlay');
+  ov.classList.remove('show');
+  document.body.style.overflow='';
+}
+
+
+// ── CLAUDE CHAT ──
+// API key is securely stored in Cloudflare Worker — not exposed here
+const SYSTEM_PROMPT = `You are Rayhan's personal fitness and nutrition AI assistant. You know everything about Rayhan and his plan:
+
+ABOUT RAYHAN:
+- Name: Rayhan, 25 years old, 74kg, 170cm, based in Perth/Cloverdale, WA, Australia
+- Goal: Fat loss + jawline definition
+- Works at Jim's IT as IT support technician
+- Started gym June 2026
+
+WEEKLY SCHEDULE:
+- Monday: FREE — Gym day (Push: Chest+Shoulders+Triceps) at 11AM
+- Tuesday: Work 4AM-9AM at Jim's IT — no gym
+- Wednesday: FREE — Gym day (Pull: Back+Biceps) at 11AM
+- Thursday: FREE — Gym day (Legs+Core+HIIT) at 11AM
+- Friday: Work 4AM-7AM at Jim's IT — no gym
+- Saturday: Work 11AM-6PM (sometimes 11PM-3AM) — no gym
+- Sunday: Work 12PM-6PM — no gym
+- Sleeps around 1AM on free days
+
+DAILY DIET (adjusted per day type):
+- Daily targets: ~1750 kcal, ~120g protein, 3L water
+- Wake-up: Warm lemon ginger water
+- Breakfast: Boiled eggs + Bengali-style oats or red rice khichuri
+- Pre-gym: Banana 30min before
+- Post-gym: 2 boiled eggs + milk within 30min
+- Lunch: Red rice/brown rice + grilled chicken + masoor dal + mixed veg fry
+- Snack: Spiced boiled chickpeas
+- Dinner: Steamed fish (rui/tilapia) + lau/spinach + chapati or small rice + veg soup
+- Rules: No fried food, no sugar, no cold drinks, less salt
+
+GYM PLAN (3 days/week, 11AM-12:30PM):
+- Monday PUSH: Treadmill warmup, Flat Bench Press 4x10-12, Incline Dumbbell Press 3x12, OHP 4x10, Lateral Raises 3x15, Cable Flyes 3x15, Tricep Pushdown 3x15, Overhead Tricep Extension 3x12
+- Wednesday PULL: Rowing warmup, Lat Pulldown 4x12, Seated Cable Row 4x12, Single Arm Row 3x12, Face Pull 3x15, Barbell Curl 4x10-12, Hammer Curl 3x12
+- Thursday LEGS+CORE: Cycling warmup, Barbell Squat 4x10-12, Leg Press 3x15, Romanian Deadlift 3x12, Plank 3x45-60sec, Bicycle Crunches 3x20, Leg Raises 3x15, HIIT Finisher 15min
+
+SHOPPING - Common items at Woolworths/Coles Perth:
+- Proteins: Eggs (dozen), chicken breast, tilapia/barramundi fillets, rui fish (Asian grocers)
+- Grains: Brown rice, red rice, rolled oats, whole wheat flour (atta)
+- Dal: Red lentils (masoor dal) - Indian/Asian grocery section
+- Veg: Spinach, zucchini (like lau), bitter melon, okra, cucumber, tomato, carrots, broccoli
+- Pantry: Mustard oil or olive oil, turmeric, cumin seeds, garlic, ginger, lemons, honey
+- Dairy: Full cream milk (unsweetened), Greek yogurt (plain)
+- Snacks: Raw peanuts, chickpeas (canned or dry), seasonal fruits
+
+IMPORTANT NOTES:
+- Face fat = overall body fat loss, no spot reduction
+- Jawline will show in 6-8 weeks of consistent diet+gym+sleep
+- Less salt = less face puffiness (key for jawline)
+- Sleep 7-8 hours = crucial for fat burn
+- Always respond in the same language the user writes in (Bengali or English)
+- Be practical, specific, and encouraging
+- Keep answers concise for mobile reading`;
+
+let chatHistory = [];
+let isTyping = false;
+
+function toggleChat() {
+  const panel = document.getElementById('chat-panel');
+  panel.classList.toggle('open');
+  if (panel.classList.contains('open')) {
+    document.getElementById('chat-input').focus();
+  }
+}
+
+function clearChat() {
+  chatHistory = [];
+  const msgs = document.getElementById('chat-messages');
+  msgs.innerHTML = `<div id="chat-welcome" style="text-align:center;padding:30px 0">
+    <div style="font-size:40px;margin-bottom:10px">🤖</div>
+    <div style="color:#f9fafb;font-size:15px;font-weight:800;margin-bottom:4px">তোমার Personal Fitness AI</div>
+    <div style="color:#6b7280;font-size:12px;line-height:1.6">Diet, workout, shopping — যেকোনো<br>প্রশ্ন করো বাংলায় বা ইংরেজিতে</div>
+  </div>`;
+}
+
+function autoResize(el) {
+  el.style.height = '44px';
+  el.style.height = Math.min(el.scrollHeight, 120) + 'px';
+}
+
+function handleKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendMessage();
+  }
+}
+
+function askQuick(q) {
+  document.getElementById('chat-input').value = q;
+  sendMessage();
+}
+
+function addMessage(text, isUser) {
+  const welcome = document.getElementById('chat-welcome');
+  if (welcome) welcome.remove();
+  const msgs = document.getElementById('chat-messages');
+  const div = document.createElement('div');
+  div.className = isUser ? 'msg-user' : 'msg-ai';
+  if (isUser) {
+    div.textContent = text;
+  } else {
+    div.innerHTML = text.replace(/\n\n/g, '</p><p>').replace(/\n/g, '<br>').replace(/^/, '<p>').replace(/$/, '</p>').replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+  }
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+  return div;
+}
+
+function addTyping() {
+  const welcome = document.getElementById('chat-welcome');
+  if (welcome) welcome.remove();
+  const msgs = document.getElementById('chat-messages');
+  const div = document.createElement('div');
+  div.className = 'typing';
+  div.id = 'typing-indicator';
+  div.innerHTML = '<span></span><span></span><span></span>';
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function removeTyping() {
+  const t = document.getElementById('typing-indicator');
+  if (t) t.remove();
+}
+
+async function sendMessage() {
+  if (isTyping) return;
+  const input = document.getElementById('chat-input');
+  const text = input.value.trim();
+  if (!text) return;
+  
+  input.value = '';
+  input.style.height = '44px';
+  addMessage(text, true);
+  
+  chatHistory.push({ role: 'user', content: text });
+  isTyping = true;
+  
+  const btn = document.getElementById('send-btn');
+  btn.style.opacity = '0.5';
+  btn.style.pointerEvents = 'none';
+  addTyping();
+
+  try {
+    const response = await fetch('https://rfitness.raihan951181.workers.dev/', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        model: 'claude-haiku-4-5-20251001',
+        max_tokens: 600,
+        system: SYSTEM_PROMPT,
+        messages: chatHistory
+      })
+    });
+
+    const data = await response.json();
+    removeTyping();
+
+    if (data.content && data.content[0]) {
+      const reply = data.content[0].text;
+      chatHistory.push({ role: 'assistant', content: reply });
+      addMessage(reply, false);
+    } else if (data.error) {
+      addMessage('API Error: ' + JSON.stringify(data.error), false);
+    } else {
+      addMessage('Unknown error: ' + JSON.stringify(data), false);
+    }
+  } catch (err) {
+    removeTyping();
+    addMessage('Error: ' + err.message, false);
+  }
+
+  isTyping = false;
+  btn.style.opacity = '1';
+  btn.style.pointerEvents = 'auto';
+}
+
+// Init
+render();
+</script>
+</body>
+</html>
